@@ -1,0 +1,50 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+env/
+venv/
+ENV/
+build/
+dist/
+*.egg-info/
+.pytest_cache/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Data & Models
+documents/
+!documents/.gitkeep
+qdrant_storage/
+models/
+!models/.gitkeep
+*.docx
+*.pdf
+*.txt
+*.csv
+
+# Logs
+logs/
+*.log
+nohup.out
+
+# Backups
+backups/
+*.tar.gz
+*.zip
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Environment
+.env
+.env.local
+

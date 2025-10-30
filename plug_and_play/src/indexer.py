@@ -175,7 +175,10 @@ class PageLevelIndexer:
                 PointStruct(
                     id=item['id'],
                     vector=vector,
-                    payload=item['metadata']
+                    payload={
+                        **item['metadata'],
+                        "id": item['id']
+                    }
                 )
                 for item, vector in zip(batch, vectors)
             ]

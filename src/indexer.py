@@ -1,9 +1,3 @@
-"""
-Page-Level Document Indexing for RunPod
-Indexes each page as a separate document in Qdrant
-Supports English, French, and Hebrew
-"""
-
 import os
 from pathlib import Path
 from typing import List, Dict
@@ -17,7 +11,6 @@ from qdrant_client.models import Distance, VectorParams, PointStruct
 
 
 class PageLevelIndexer:
-    """Index documents at the page level"""
     
     def __init__(
         self,
@@ -39,7 +32,6 @@ class PageLevelIndexer:
             encode_kwargs={'normalize_embeddings': True}
         )
         
-        # Test embedding
         test_vec = self.embeddings.embed_query("test")
         self.vector_size = len(test_vec)
         print(f"✅ Embedding dimension: {self.vector_size}")
@@ -47,7 +39,6 @@ class PageLevelIndexer:
         self._init_collection()
         
     def _init_collection(self):
-        """Initialize or recreate collection"""
         try:
             collections = self.client.get_collections().collections
             exists = any(c.name == self.collection_name for c in collections)
@@ -70,15 +61,12 @@ class PageLevelIndexer:
             raise
     
     def extract_pages_from_docx(self, file_path: Path) -> List[Dict]:
-        """Extract pages from DOCX file"""
         try:
             doc = DocxDocument(str(file_path))
             pages = []
             current_page = []
             current_page_num = 1
             
-            # DOCX doesn't have explicit page breaks, so we use heuristics
-            # Split on page breaks or every ~500 words (rough estimate)
             word_count = 0
             MAX_WORDS_PER_PAGE = 500
             
@@ -87,23 +75,9 @@ class PageLevelIndexer:
                 if not text:
                     continue
                 
-                # # Check for page break
-                # if '\f' in text or '\x0c' in text:
-                #     if current_page:
-                #         pages.append({
-                #             'page_num': current_page_num,
-                #             'content': '\n'.join(current_page),
-                #             'source': file_path.name
-                #         })
-                #         current_page_num += 1
-                #         current_page = []
-                #         word_count = 0
-                #     continue
-                
                 current_page.append(text)
                 word_count += len(text.split())
                 
-                # Split by word count approximation
                 if word_count >= MAX_WORDS_PER_PAGE:
                     pages.append({
                         'page_num': current_page_num,
@@ -114,7 +88,6 @@ class PageLevelIndexer:
                     current_page = []
                     word_count = 0
             
-            # Add remaining content
             if current_page:
                 pages.append({
                     'page_num': current_page_num,
@@ -130,13 +103,11 @@ class PageLevelIndexer:
     
 
     def index_documents(self):
-        """Main indexing function"""
         if not self.documents_path.exists():
             print(f"❌ Documents path not found: {self.documents_path}")
             print(f"💡 Create it with: mkdir -p {self.documents_path}")
             return
         
-        # Find all supported files
         docx_files = list(self.documents_path.rglob('*.docx'))
         all_files = docx_files
         
@@ -148,11 +119,10 @@ class PageLevelIndexer:
         print(f"   - {len(docx_files)} DOCX files")
 
         total_pages = 0
-        batch_size = 20  # Batch size for embedding
+        batch_size = 20
         current_batch = []
         
         for file_path in tqdm(all_files, desc="Processing documents"):
-            # Extract pages based on file type
             if file_path.suffix.lower() == '.docx':
                 pages = self.extract_pages_from_docx(file_path)
             else:
@@ -165,12 +135,10 @@ class PageLevelIndexer:
             print(f"   📄 {file_path.name}: {len(pages)} pages")
             
             for page in pages:
-                # Create unique ID for each page
                 page_id = hashlib.md5(
                     f"{page['source']}_{page['page_num']}".encode()
                 ).hexdigest()
                 
-                # Store full text for keyword search
                 metadata = {
                     'source': page['source'],
                     'page_num': page['page_num'],
@@ -184,13 +152,11 @@ class PageLevelIndexer:
                     'metadata': metadata
                 })
                 
-                # Upload batch when ready
                 if len(current_batch) >= batch_size:
                     self._upload_batch(current_batch)
                     total_pages += len(current_batch)
                     current_batch = []
         
-        # Upload remaining pages
         if current_batch:
             self._upload_batch(current_batch)
             total_pages += len(current_batch)
@@ -201,7 +167,6 @@ class PageLevelIndexer:
         print(f"   Average pages per document: {total_pages / len(all_files):.1f}")
     
     def _upload_batch(self, batch: List[dict]):
-        """Upload batch ssto ssQdrant with embeddings"""
         try:
             texts = [item['text'] for item in batch]
             vectors = self.embeddings.embed_documents(texts)
@@ -210,7 +175,10 @@ class PageLevelIndexer:
                 PointStruct(
                     id=item['id'],
                     vector=vector,
-                    payload=item['metadata']
+                    payload={
+                        **item['metadata'],
+                        "id": item['id']
+                    }
                 )
                 for item, vector in zip(batch, vectors)
             ]
@@ -225,7 +193,6 @@ class PageLevelIndexer:
             raise
     
     def get_stats(self):
-        """Get collection statistics"""
         try:
             info = self.client.get_collection(self.collection_name)
             return {
@@ -243,13 +210,10 @@ if __name__ == "__main__":
     print("=" * 60)
     print()
     
-    # Initialize indexer
     indexer = PageLevelIndexer()
     
-    # Run indexing
     indexer.index_documents()
     
-    # Show stats
     stats = indexer.get_stats()
     if stats:
         print(f"\n📊 Collection Statistics:")
@@ -258,4 +222,3 @@ if __name__ == "__main__":
     
     print("\n✅ Ready for queries! Start the API server next.")
     print("   Run: python src/api_server.py")
-

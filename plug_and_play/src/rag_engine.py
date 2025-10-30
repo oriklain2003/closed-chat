@@ -135,10 +135,13 @@ class RAGEngine:
                         }
                     file_stats[source]['total_occurrences'] += count
                     file_stats[source]['page_count'] += 1
+                    # Include page text (trimmed) for preview in UI
+                    trimmed_text = text if len(text) <= 2000 else text[:2000] + "\n…"
                     file_stats[source]['pages'].append({
                         'page_num': page_num,
                         'occurrences': count,
-                        'id': result.id
+                        'id': result.id,
+                        'text': trimmed_text
                     })
 
             ranked_files = sorted(

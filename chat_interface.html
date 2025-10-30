@@ -1,1095 +1,631 @@
 <!DOCTYPE html>
-<html lang="en" dir="ltr">
+<html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>RAG Document Search System</title>
-    <style>
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-        }
-
-        :root {
-            --bg-primary: #0a0a0a;
-            --bg-secondary: #141414;
-            --bg-tertiary: #1e1e1e;
-            --border-color: #2a2a2a;
-            --text-primary: #e8e8e8;
-            --text-secondary: #a0a0a0;
-            --accent-primary: #3b82f6;
-            --accent-hover: #2563eb;
-            --success: #10b981;
-            --warning: #f59e0b;
-            --danger: #ef4444;
-            --shadow: rgba(0, 0, 0, 0.3);
-        }
-
-        body {
-            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen', 'Ubuntu', 'Cantarell', sans-serif;
-            background: var(--bg-primary);
-            color: var(--text-primary);
-            height: 100vh;
-            display: flex;
-            flex-direction: column;
-            overflow: hidden;
-        }
-
-        /* Header */
-        .header {
-            background: linear-gradient(135deg, var(--bg-secondary) 0%, var(--bg-tertiary) 100%);
-            padding: 20px 30px;
-            border-bottom: 1px solid var(--border-color);
-            box-shadow: 0 2px 10px var(--shadow);
-        }
-
-        .header-content {
-            max-width: 1400px;
-            margin: 0 auto;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 20px;
-        }
-
-        .logo {
-            display: flex;
-            align-items: center;
-            gap: 12px;
-        }
-
-        .logo-icon {
-            font-size: 32px;
-        }
-
-        .logo-text h1 {
-            font-size: 24px;
-            font-weight: 700;
-            background: linear-gradient(135deg, var(--accent-primary), var(--success));
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
-            background-clip: text;
-        }
-
-        .logo-text p {
-            font-size: 12px;
-            color: var(--text-secondary);
-            margin-top: 2px;
-        }
-
-        .system-status {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            padding: 8px 16px;
-            background: var(--bg-primary);
-            border-radius: 20px;
-            font-size: 13px;
-        }
-
-        .status-dot {
-            width: 8px;
-            height: 8px;
-            border-radius: 50%;
-            background: var(--success);
-            animation: pulse 2s infinite;
-        }
-
-        @keyframes pulse {
-            0%, 100% { opacity: 1; }
-            50% { opacity: 0.5; }
-        }
-
-        /* Main Container */
-        .main-container {
-            flex: 1;
-            display: flex;
-            max-width: 1400px;
-            width: 100%;
-            margin: 0 auto;
-            overflow: hidden;
-            gap: 20px;
-            padding: 20px;
-        }
-
-        /* Sidebar */
-        .sidebar {
-            width: 300px;
-            background: var(--bg-secondary);
-            border-radius: 12px;
-            padding: 20px;
-            overflow-y: auto;
-            border: 1px solid var(--border-color);
-        }
-
-        .sidebar h3 {
-            font-size: 14px;
-            font-weight: 600;
-            color: var(--text-secondary);
-            margin-bottom: 15px;
-            text-transform: uppercase;
-            letter-spacing: 0.5px;
-        }
-
-        .search-mode {
-            margin-bottom: 25px;
-        }
-
-        .mode-button {
-            width: 100%;
-            padding: 12px 16px;
-            margin-bottom: 8px;
-            background: var(--bg-tertiary);
-            border: 2px solid var(--border-color);
-            border-radius: 8px;
-            color: var(--text-primary);
-            font-size: 14px;
-            font-weight: 500;
-            cursor: pointer;
-            transition: all 0.2s;
-            display: flex;
-            align-items: center;
-            gap: 10px;
-        }
-
-        .mode-button:hover {
-            background: var(--bg-primary);
-            border-color: var(--accent-primary);
-        }
-
-        .mode-button.active {
-            background: var(--accent-primary);
-            border-color: var(--accent-primary);
-            color: white;
-        }
-
-        .mode-icon {
-            font-size: 18px;
-        }
-
-        .mode-info {
-            flex: 1;
-            text-align: left;
-        }
-
-        .mode-title {
-            display: block;
-            font-weight: 600;
-        }
-
-        .mode-desc {
-            display: block;
-            font-size: 11px;
-            opacity: 0.8;
-            margin-top: 2px;
-        }
-
-        .settings-section {
-            margin-bottom: 25px;
-        }
-
-        .setting-item {
-            margin-bottom: 15px;
-        }
-
-        .setting-label {
-            display: block;
-            font-size: 12px;
-            color: var(--text-secondary);
-            margin-bottom: 6px;
-        }
-
-        .setting-input {
-            width: 100%;
-            padding: 8px 12px;
-            background: var(--bg-tertiary);
-            border: 1px solid var(--border-color);
-            border-radius: 6px;
-            color: var(--text-primary);
-            font-size: 14px;
-        }
-
-        .setting-range {
-            width: 100%;
-        }
-
-        .range-value {
-            float: right;
-            color: var(--accent-primary);
-            font-weight: 600;
-        }
-
-        /* Chat Area */
-        .chat-area {
-            flex: 1;
-            display: flex;
-            flex-direction: column;
-            background: var(--bg-secondary);
-            border-radius: 12px;
-            border: 1px solid var(--border-color);
-            overflow: hidden;
-        }
-
-        .messages {
-            flex: 1;
-            overflow-y: auto;
-            padding: 30px;
-            display: flex;
-            flex-direction: column;
-            gap: 20px;
-        }
-
-        .messages::-webkit-scrollbar {
-            width: 8px;
-        }
-
-        .messages::-webkit-scrollbar-track {
-            background: var(--bg-primary);
-        }
-
-        .messages::-webkit-scrollbar-thumb {
-            background: var(--border-color);
-            border-radius: 4px;
-        }
-
-        .messages::-webkit-scrollbar-thumb:hover {
-            background: var(--text-secondary);
-        }
-
-        .message {
-            display: flex;
-            flex-direction: column;
-            max-width: 85%;
-            animation: slideIn 0.3s ease-out;
-        }
-
-        @keyframes slideIn {
-            from {
-                opacity: 0;
-                transform: translateY(10px);
-            }
-            to {
-                opacity: 1;
-                transform: translateY(0);
-            }
-        }
-
-        .message.user {
-            align-self: flex-end;
-        }
-
-        .message.assistant {
-            align-self: flex-start;
-        }
-
-        .message-header {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            margin-bottom: 8px;
-            font-size: 13px;
-            color: var(--text-secondary);
-        }
-
-        .message-avatar {
-            width: 24px;
-            height: 24px;
-            border-radius: 50%;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 12px;
-        }
-
-        .message.user .message-avatar {
-            background: var(--accent-primary);
-        }
-
-        .message.assistant .message-avatar {
-            background: var(--success);
-        }
-
-        .message-content {
-            padding: 16px 20px;
-            border-radius: 12px;
-            line-height: 1.6;
-            word-wrap: break-word;
-            font-size: 14px;
-        }
-
-        .message.user .message-content {
-            background: var(--accent-primary);
-            color: white;
-            border-bottom-right-radius: 4px;
-        }
-
-        .message.assistant .message-content {
-            background: var(--bg-tertiary);
-            color: var(--text-primary);
-            border: 1px solid var(--border-color);
-            border-bottom-left-radius: 4px;
-        }
-
-        .message-footer {
-            margin-top: 12px;
-            padding: 0 10px;
-        }
-
-        .confidence-badge {
-            display: inline-flex;
-            align-items: center;
-            gap: 6px;
-            padding: 4px 10px;
-            border-radius: 6px;
-            font-size: 11px;
-            font-weight: 600;
-            text-transform: uppercase;
-            letter-spacing: 0.5px;
-        }
-
-        .confidence-high {
-            background: rgba(16, 185, 129, 0.15);
-            color: var(--success);
-            border: 1px solid var(--success);
-        }
-
-        .confidence-medium {
-            background: rgba(245, 158, 11, 0.15);
-            color: var(--warning);
-            border: 1px solid var(--warning);
-        }
-
-        .confidence-low {
-            background: rgba(239, 68, 68, 0.15);
-            color: var(--danger);
-            border: 1px solid var(--danger);
-        }
-
-        .sources {
-            margin-top: 15px;
-            padding: 15px;
-            background: var(--bg-primary);
-            border-radius: 8px;
-            border-left: 3px solid var(--accent-primary);
-        }
-
-        .sources-title {
-            font-size: 12px;
-            font-weight: 600;
-            color: var(--text-secondary);
-            margin-bottom: 8px;
-            display: flex;
-            align-items: center;
-            gap: 6px;
-        }
-
-        .source-item {
-            font-size: 13px;
-            color: var(--text-primary);
-            padding: 6px 0;
-            display: flex;
-            align-items: center;
-            gap: 8px;
-        }
-
-        .source-item::before {
-            content: '📄';
-            font-size: 14px;
-        }
-
-        .keyword-results {
-            margin-top: 15px;
-            display: flex;
-            flex-direction: column;
-            gap: 10px;
-        }
-
-        .file-result {
-            padding: 12px;
-            background: var(--bg-primary);
-            border-radius: 8px;
-            border: 1px solid var(--border-color);
-            cursor: pointer;
-            transition: all 0.2s;
-        }
-
-        .file-result:hover {
-            border-color: var(--accent-primary);
-            background: var(--bg-secondary);
-        }
-
-        .file-name {
-            font-weight: 600;
-            color: var(--accent-primary);
-            margin-bottom: 4px;
-        }
-
-        .file-stats {
-            font-size: 12px;
-            color: var(--text-secondary);
-        }
-
-        /* Context Indicator */
-        .context-indicator {
-            padding: 12px 20px;
-            background: linear-gradient(90deg, rgba(59, 130, 246, 0.1) 0%, transparent 100%);
-            border-left: 3px solid var(--accent-primary);
-            border-bottom: 1px solid var(--border-color);
-            font-size: 13px;
-            color: var(--text-secondary);
-            display: flex;
-            align-items: center;
-            gap: 10px;
-        }
-
-        .context-clear {
-            margin-left: auto;
-            padding: 4px 12px;
-            background: var(--bg-tertiary);
-            border: 1px solid var(--border-color);
-            border-radius: 6px;
-            color: var(--text-primary);
-            font-size: 12px;
-            cursor: pointer;
-            transition: all 0.2s;
-        }
-
-        .context-clear:hover {
-            background: var(--danger);
-            border-color: var(--danger);
-            color: white;
-        }
-
-        /* Input Area */
-        .input-area {
-            padding: 20px;
-            background: var(--bg-tertiary);
-            border-top: 1px solid var(--border-color);
-        }
-
-        .input-container {
-            display: flex;
-            gap: 12px;
-            align-items: flex-end;
-        }
-
-        .input-wrapper {
-            flex: 1;
-            position: relative;
-        }
-
-        #userInput {
-            width: 100%;
-            padding: 14px 50px 14px 16px;
-            background: var(--bg-secondary);
-            border: 2px solid var(--border-color);
-            border-radius: 10px;
-            color: var(--text-primary);
-            font-size: 15px;
-            font-family: inherit;
-            outline: none;
-            resize: none;
-            max-height: 120px;
-            transition: border-color 0.2s;
-        }
-
-        #userInput:focus {
-            border-color: var(--accent-primary);
-        }
-
-        #userInput::placeholder {
-            color: var(--text-secondary);
-        }
-
-        .char-count {
-            position: absolute;
-            bottom: 14px;
-            right: 14px;
-            font-size: 11px;
-            color: var(--text-secondary);
-            pointer-events: none;
-        }
-
-        .action-buttons {
-            display: flex;
-            gap: 8px;
-        }
-
-        .btn {
-            padding: 14px 24px;
-            border: none;
-            border-radius: 10px;
-            font-size: 15px;
-            font-weight: 600;
-            cursor: pointer;
-            transition: all 0.2s;
-            display: flex;
-            align-items: center;
-            gap: 8px;
-        }
-
-        .btn-primary {
-            background: var(--accent-primary);
-            color: white;
-        }
-
-        .btn-primary:hover:not(:disabled) {
-            background: var(--accent-hover);
-            transform: translateY(-1px);
-            box-shadow: 0 4px 12px rgba(59, 130, 246, 0.3);
-        }
-
-        .btn-secondary {
-            background: var(--bg-secondary);
-            color: var(--text-primary);
-            border: 1px solid var(--border-color);
-        }
-
-        .btn-secondary:hover {
-            background: var(--bg-primary);
-        }
-
-        .btn:disabled {
-            opacity: 0.5;
-            cursor: not-allowed;
-        }
-
-        .loading {
-            display: inline-flex;
-            gap: 4px;
-        }
-
-        .loading-dot {
-            width: 6px;
-            height: 6px;
-            background: currentColor;
-            border-radius: 50%;
-            animation: bounce 1.4s infinite ease-in-out;
-        }
-
-        .loading-dot:nth-child(1) { animation-delay: -0.32s; }
-        .loading-dot:nth-child(2) { animation-delay: -0.16s; }
-
-        @keyframes bounce {
-            0%, 80%, 100% { transform: scale(0); }
-            40% { transform: scale(1); }
-        }
-
-        .welcome-message {
-            text-align: center;
-            padding: 60px 20px;
-            color: var(--text-secondary);
-        }
-
-        .welcome-message h2 {
-            font-size: 28px;
-            color: var(--text-primary);
-            margin-bottom: 12px;
-        }
-
-        .welcome-message p {
-            font-size: 16px;
-            line-height: 1.6;
-        }
-
-        .quick-actions {
-            margin-top: 30px;
-            display: flex;
-            gap: 15px;
-            justify-content: center;
-            flex-wrap: wrap;
-        }
-
-        .quick-action {
-            padding: 12px 20px;
-            background: var(--bg-tertiary);
-            border: 1px solid var(--border-color);
-            border-radius: 8px;
-            color: var(--text-primary);
-            font-size: 13px;
-            cursor: pointer;
-            transition: all 0.2s;
-        }
-
-        .quick-action:hover {
-            background: var(--accent-primary);
-            border-color: var(--accent-primary);
-            color: white;
-        }
-
-        @media (max-width: 768px) {
-            .main-container {
-                flex-direction: column;
-            }
-
-            .sidebar {
-                width: 100%;
-                max-height: 200px;
-            }
-
-            .message {
-                max-width: 95%;
-            }
-        }
-    </style>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Chat with Documents</title>
+  <style>
+    :root{
+      --bg: #0a0a0a;
+      --card: #141414;
+      --mid: #1e1e1e;
+      --light: #2a2a2a;
+      --text: #f5f5f5;
+      --sub: #b0b0b0;
+      --radius: 12px;
+      --gap: 14px;
+    }
+
+    * { box-sizing: border-box; }
+    body{
+      margin:0;
+      height:100vh;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+      background: var(--bg);
+      color: var(--text);
+      display:flex;
+      overflow:hidden;
+    }
+
+    /* Sidebar */
+    .sidebar {
+      width: 300px;
+      min-width: 260px;
+      background: linear-gradient(180deg, var(--card), var(--mid));
+      border-right: 1px solid rgba(255,255,255,0.03);
+      padding: 20px;
+      display:flex;
+      flex-direction: column;
+      gap: 16px;
+      transition: transform 320ms cubic-bezier(.2,.9,.2,1), opacity 320ms;
+    }
+
+    .sidebar.collapsed {
+      transform: translateX(-110%);
+      opacity: 0;
+    }
+
+    .brand {
+      font-weight: 600;
+      font-size: 1.05rem;
+      letter-spacing: 0.2px;
+    }
+
+    .sidebar .section {
+      background: transparent;
+      padding: 10px;
+      border-radius: 10px;
+      border: 1px solid rgba(255,255,255,0.03);
+    }
+    #sidebar-close{
+        display: none;
+    }
+    #reset-controls{
+        margin-left: 35%;
+    }
+    #sidebar-toggle{
+        display: none;
+    }
+    .label {
+      color: var(--sub);
+      font-size: 0.9rem;
+      margin-bottom: 6px;
+    }
+
+    .control-row {
+      display:flex;
+      align-items:center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .slider {
+      width:100%;
+      appearance:none;
+      height:6px;
+      background: rgba(255,255,255,0.04);
+      border-radius: 999px;
+      outline:none;
+      margin:6px 0 0 0;
+    }
+    .slider::-webkit-slider-thumb{
+      -webkit-appearance:none;
+      width:18px;height:18px;border-radius:50%;
+      background: linear-gradient(180deg, var(--light), var(--mid));
+      box-shadow: 0 4px 10px rgba(0,0,0,0.6);
+      border:1px solid rgba(255,255,255,0.04);
+      transform: translateY(-2px);
+      transition: transform 120ms;
+    }
+    .slider:active::-webkit-slider-thumb{ transform: translateY(0); }
+
+    .small {
+      font-size:0.85rem;
+      color:var(--sub);
+    }
+
+    /* Main area */
+    .main {
+      flex:1;
+      display:flex;
+      flex-direction:column;
+      min-width:0;
+    }
+    header{
+      height:68px;
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      padding: 0 18px;
+      background: linear-gradient(0deg, rgba(0,0,0,0.18), transparent);
+      border-bottom: 1px solid rgba(255,255,255,0.03);
+      gap:12px;
+    }
+    .header-left { display:flex; align-items:center; gap:12px; }
+    .title {
+      font-weight:600;
+      font-size:1.05rem;
+    }
+    .server-input {
+      background:var(--mid);
+      border:1px solid rgba(255,255,255,0.03);
+      color:var(--text);
+      padding:8px 12px;
+      border-radius:10px;
+      width:320px;
+      outline:none;
+      transition: box-shadow 160ms;
+    }
+    .server-input:focus{
+      box-shadow: 0 6px 18px rgba(255,255,255,0.02);
+    }
+
+    .header-right { display:flex; align-items:center; gap:10px; }
+    .btn {
+      background:var(--light);
+      border:none;
+      color:var(--text);
+      padding:8px 12px;
+      border-radius:10px;
+      cursor:pointer;
+      font-weight:500;
+      transition: transform 120ms, background 160ms;
+    }
+    .btn:hover{ transform: translateY(-2px); background:var(--mid); }
+    .help-btn { padding:8px 14px; }
+
+    /* Chat area */
+    .chat-wrap {
+      display:flex;
+      flex-direction:column;
+      gap:12px;
+      padding:20px;
+      height: calc(100vh - 68px - 88px); /* header + input area */
+      overflow:auto;
+      scroll-behavior: smooth;
+    }
+
+    .bubble {
+      max-width:72%;
+      padding:12px 16px;
+      border-radius:14px;
+      line-height:1.45;
+      animation: fadeInUp 260ms ease;
+      word-break:break-word;
+    }
+    .bubble.user {
+      background: var(--light);
+      margin-left:auto;
+      margin-right: 8px;
+    }
+    .bubble.bot {
+      background: var(--card);
+      border: 1px solid rgba(255,255,255,0.03);
+      margin-right:auto;
+      margin-left: 8px;
+    }
+
+    @keyframes fadeInUp {
+      from { opacity:0; transform: translateY(6px); }
+      to { opacity:1; transform: translateY(0); }
+    }
+
+    /* Input area */
+    .input-area{
+      display:flex;
+      gap:12px;
+      align-items:center;
+      padding: 14px 18px;
+      border-top:1px solid rgba(255,255,255,0.02);
+    }
+    select option {
+  background-color: #1e1e1e;
+  color: #fff;
+  border: 1px solid #2a2a2a;
+  border-radius: 6px;
+  padding: 10px;
+  font-size: 14px;
+}
+    .mode {
+      background:var(--mid);
+      color:var(--text);
+      border-radius:10px;
+      padding:8px 10px;
+      display:flex;
+      gap:8px;
+      align-items:center;
+      border:1px solid rgba(255,255,255,0.02);
+      transition: box-shadow 160ms, transform 160ms;
+    }
+    .mode select {
+      background:transparent;
+      color:var(--text);
+      border:none;
+      outline:none;
+      font-size:0.95rem;
+      
+    }
+    .mode:focus-within { box-shadow: 0 6px 18px rgba(255,255,255,0.02); transform: translateY(-2px); }
+
+    .doc-input {
+      background:var(--mid);
+      color:var(--text);
+      border-radius:10px;
+      padding:8px 12px;
+      border:1px solid rgba(255,255,255,0.02);
+      min-width:220px;
+      outline:none;
+    }
+
+    .query {
+      flex:1;
+      background:linear-gradient(180deg,var(--mid), rgba(255,255,255,0.01));
+      border-radius:12px;
+      padding:12px 14px;
+      border: 1px solid rgba(255,255,255,0.02);
+      outline:none;
+      transition: box-shadow 160ms, transform 160ms;
+      caret-color: #96e2a7; 
+      color: #96e2a7;
+    }
+    .query:focus { box-shadow: 0 10px 30px rgba(255,255,255,0.02); transform: translateY(-2px); }
+
+    .send {
+      padding:10px 16px;
+      background: linear-gradient(180deg,var(--light), var(--mid));
+      border-radius: 12px;
+      border:none;
+      cursor:pointer;
+      color:var(--text); font-weight:600;
+      transition: transform 120ms;
+    }
+    .send:active { transform: translateY(1px); }
+
+    /* Loading overlay */
+    .overlay {
+      position: fixed;
+      inset:0;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      background: rgba(10,10,10,0.55);
+      z-index: 120;
+      opacity:0;
+      pointer-events:none;
+      transition: opacity 220ms;
+    }
+    .overlay.show { opacity:1; pointer-events:auto; }
+
+    .loader {
+      background: linear-gradient(180deg,var(--card), var(--mid));
+      padding:18px;
+      border-radius:14px;
+      display:flex;
+      flex-direction:column;
+      align-items:center;
+      gap:12px;
+      box-shadow: 0 10px 40px rgba(0,0,0,0.6);
+      transform: scale(.96);
+      animation: pop 360ms cubic-bezier(.2,.9,.2,1);
+    }
+    @keyframes pop { from { opacity:0; transform: scale(.92) translateY(8px); } to { opacity:1; transform: scale(1) translateY(0); } }
+
+    .spinner {
+      width:48px; height:48px; border-radius:50%;
+      border:4px solid rgba(255,255,255,0.06);
+      border-top-color: rgba(255,255,255,0.18);
+      animation: spin 900ms linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* Popups (intro & help) */
+    .popup-backdrop {
+      position: fixed; inset:0; display:flex; align-items:center; justify-content:center;
+      background: rgba(5,5,5,0.7); z-index:200;
+        direction: rtl;
+  text-align: right;
+      opacity:0; pointer-events:none; transition:opacity 220ms;
+    }
+    .popup-backdrop.show { opacity:1; pointer-events:auto; }
+
+    .popup {
+      background: linear-gradient(180deg,var(--card), var(--mid));
+      color:var(--text);
+      padding: 20px;
+      border-radius:14px;
+      width: min(720px, 92%);
+      box-shadow: 0 30px 80px rgba(0,0,0,0.6);
+      transform: translateY(12px) scale(.98); opacity:0;
+      transition: transform 260ms cubic-bezier(.2,.9,.2,1), opacity 260ms;
+    }
+    .popup-backdrop.show .popup { transform: translateY(0) scale(1); opacity:1; }
+
+    .popup h3 { margin:0 0 8px 0; }
+    .popup p { color:var(--sub); line-height:1.7; }
+
+    .popup .actions { display:flex; gap:10px; justify-content:flex-end; margin-top:12px; }
+    .close-btn { padding:8px 12px; border-radius:10px; border:none; background:var(--light); color:var(--text); cursor:pointer; }
+
+    /* Responsive behavior */
+    @media (max-width: 920px) {
+      .sidebar { position: fixed; z-index: 150; height:100%; left:0; top:0; transform: translateX(-110%); }
+      .sidebar.visible { transform: translateX(0); opacity:1; }
+      body.sidebar-open { overflow: hidden; }
+      .server-input { width:180px; }
+    }
+  </style>
 </head>
 <body>
-    <div class="header">
-        <div class="header-content">
-            <div class="logo">
-                <div class="logo-icon">🤖</div>
-                <div class="logo-text">
-                    <h1>RAG Search System</h1>
-                    <p>Intelligent Document Search & Analysis</p>
-                </div>
-            </div>
-            <div class="system-status">
-                <span class="status-dot"></span>
-                <span>System Online</span>
-            </div>
-        </div>
+  <!-- Sidebar -->
+  <div class="sidebar" id="sidebar">
+    <div class="brand">Document Chat Controls</div>
+
+    <div class="section">
+      <div class="label">Mode (מצב)</div>
+      <div class="small">Select the search mode inside the chat bar.</div>
     </div>
 
-    <div class="main-container">
-        <div class="sidebar">
-            <h3>Search Mode</h3>
-            <div class="search-mode">
-                <button class="mode-button active" data-mode="semantic" onclick="setSearchMode('semantic')">
-                    <span class="mode-icon">🔍</span>
-                    <div class="mode-info">
-                        <span class="mode-title">Semantic Search</span>
-                        <span class="mode-desc">AI-powered contextual search</span>
-                    </div>
-                </button>
-                <button class="mode-button" data-mode="keyword" onclick="setSearchMode('keyword')">
-                    <span class="mode-icon">🔤</span>
-                    <div class="mode-info">
-                        <span class="mode-title">Keyword Search</span>
-                        <span class="mode-desc">Find files by specific keywords</span>
-                    </div>
-                </button>
-                <button class="mode-button" data-mode="specific" onclick="setSearchMode('specific')">
-                    <span class="mode-icon">📎</span>
-                    <div class="mode-info">
-                        <span class="mode-title">Specific Docs</span>
-                        <span class="mode-desc">Query selected documents</span>
-                    </div>
-                </button>
-            </div>
-
-            <h3>Settings</h3>
-            <div class="settings-section">
-                <div class="setting-item" id="topkSetting">
-                    <label class="setting-label">
-                        Results to retrieve
-                        <span class="range-value" id="topkValue">8</span>
-                    </label>
-                    <input type="range" class="setting-input setting-range" id="topk" min="1" max="20" value="8" oninput="updateRangeValue('topk')">
-                </div>
-                <div class="setting-item" id="thresholdSetting">
-                    <label class="setting-label">
-                        Similarity threshold
-                        <span class="range-value" id="thresholdValue">0.4</span>
-                    </label>
-                    <input type="range" class="setting-input setting-range" id="threshold" min="0" max="1" step="0.05" value="0.4" oninput="updateRangeValue('threshold')">
-                </div>
-            </div>
-
-            <button class="btn btn-secondary" style="width: 100%; justify-content: center;" onclick="clearChat()">
-                <span>🗑️</span>
-                <span>Clear Chat</span>
-            </button>
+    <div class="section">
+      <div class="label">top_k</div>
+      <div class="control-row">
+        <div style="flex:1">
+          <input id="topk-slider" class="slider" type="range" min="1" max="20" value="5" />
         </div>
-
-        <div class="chat-area">
-            <div id="contextIndicator"></div>
-            <div class="messages" id="messages">
-                <div class="welcome-message">
-                    <h2>👋 Welcome to RAG Search</h2>
-                    <p>Ask questions about your documents, search by keywords, or query specific files.</p>
-                    <div class="quick-actions">
-                        <div class="quick-action" onclick="setQuickQuery('What is in the documents?')">
-                            💡 Summary
-                        </div>
-                        <div class="quick-action" onclick="setQuickQuery('What are the main topics?')">
-                            📊 Topics
-                        </div>
-                        <div class="quick-action" onclick="setQuickQuery('Find important information')">
-                            ⭐ Key Info
-                        </div>
-                    </div>
-                </div>
-            </div>
-            <div class="input-area">
-                <div class="input-container">
-                    <div class="input-wrapper">
-                        <textarea 
-                            id="userInput" 
-                            placeholder="Type your question or search query..."
-                            rows="1"
-                            onkeypress="handleKeyPress(event)"
-                            oninput="updateCharCount()"
-                        ></textarea>
-                        <span class="char-count" id="charCount">0</span>
-                    </div>
-                    <div class="action-buttons">
-                        <button class="btn btn-primary" id="sendButton" onclick="sendMessage()">
-                            <span>Send</span>
-                            <span>➤</span>
-                        </button>
-                    </div>
-                </div>
-            </div>
-        </div>
+        <div style="width:36px; text-align:center;" id="topk-value">5</div>
+      </div>
+      <div class="small">How many documents to retrieve (1-20).</div>
     </div>
 
-    <script>
-        const API_BASE_URL = 'https://pton4fs50l0n4l-8000.proxy.runpod.net';
-        
-        let currentMode = 'semantic';
-        let conversationHistory = [];
-        let contextDocumentIds = [];
-        let selectedFiles = [];
+    <div class="section">
+      <div class="label">score_threshold</div>
+      <div class="control-row">
+        <div style="flex:1">
+          <input id="score-slider" class="slider" type="range" min="0" max="1" step="0.05" value="0.5" />
+        </div>
+        <div style="width:44px; text-align:center;" id="score-value">0.50</div>
+      </div>
+      <div class="small">Minimum similarity score (0–1).</div>
+    </div>
 
-        function updateRangeValue(id) {
-            const input = document.getElementById(id);
-            const value = document.getElementById(id + 'Value');
-            value.textContent = input.value;
+    <div style="flex:1"></div>
+
+    <div class="section" style="display:flex; gap:8px; justify-content:space-between;">
+      <button class="btn" id="reset-controls">Reset</button>
+      <button class="btn" id="sidebar-close" title="Close">Close</button>
+    </div>
+  </div>
+
+  <!-- Main area -->
+  <div class="main">
+    <header>
+      <div class="header-left">
+        <div class="title">Chat with Documents</div>
+      </div>
+
+      <div class="header-right">
+        <button class="btn help-btn" id="helpBtn">Help</button>
+        <input id="serverUrl" class="server-input" placeholder="Server URL (e.g. http://localhost:8000)" />
+        <button class="btn" id="sidebar-toggle" title="Controls">Controls</button>
+      </div>
+    </header>
+
+    <div class="chat-wrap" id="chat">
+      <!-- messages appended here -->
+    </div>
+
+    <div class="input-area">
+      <div class="mode" id="modeBox">
+        <label for="modeSelect" style="font-size:0.9rem; color:var(--sub); margin-left:6px;">Mode</label>
+        <select id="modeSelect" aria-label="Mode select">
+          <!-- Hebrew display labels as requested -->
+          <option value="search">חיפוש סמנטי</option>
+          <option value="keyword">חיפוש לפי מילת מפתח</option>
+          <option value="specific">מסמכים ספציפיים</option>
+        </select>
+      </div>
+
+      <input id="docIds" class="doc-input" placeholder="Document IDs (comma-separated)" style="display:none" />
+
+      <input id="query" class="query" placeholder="Type your question..." />
+      <button class="send" id="sendBtn">Send</button>
+    </div>
+  </div>
+
+  <!-- Loading overlay -->
+  <div class="overlay" id="overlay" aria-hidden="true">
+    <div class="loader" role="status" aria-live="polite">
+      <div class="spinner" aria-hidden="true"></div>
+      <div style="text-align:center; color:var(--text); font-weight:600;">טוען — אנא המתן...</div>
+    </div>
+  </div>
+
+  <!-- Intro popup (shown on load) -->
+  <div class="popup-backdrop show" id="introBackdrop">
+    <div class="popup" role="dialog" aria-modal="true">
+      <h3>הערה חשובה</h3>
+      <p>
+        הצ'אט הזה הוא ניסיוני ומטרתו להביא בעזרת חיפוש סמנטי, לפי השאלה שלך, מתוך מאגר הקבצים את החלקים הרלוונטיים
+        ולספק תשובה כללית בלבד — ללא גישה להיסטוריית השיחה או למידע נוסף מהמערכת.
+      </p>
+      <div class="actions" style="justify-content:flex-start;">
+        <button class="close-btn" id="introOk">הבנתי</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Help popup -->
+  <div class="popup-backdrop" id="helpBackdrop" aria-hidden="true">
+    <div class="popup" role="dialog" aria-modal="true">
+      <h3>עזרה והוראות</h3>
+      <p>
+        חשוב להדגיש כי כרגע אין אפשרות לבצע חיפוש או ניתוח בהתבסס על היסטוריית השיחה.
+        <br><br>
+        יש לבחור מצב חיפוש מתאים:
+      </p>
+      <ul style="color:var(--sub); line-height:1.6; margin-top:8px;">
+        <li><strong>חיפוש סמנטי</strong> — הבחירה המומלצת לשימוש כללי. מחפש לפי משמעות השאלה ומחזיר קטעים רלוונטיים מהמסמכים.</li>
+        <li><strong>חיפוש לפי מילת מפתח</strong> — מתאים למציאת מסמכים שמכילים מילים ספציפיות. המערכת תחזיר את מספר המסמכים שנקבע (top_k) ותעדיף מסמכים עם הכי הרבה הופעות של אותה מילה.</li>
+        <li><strong>מסמכים ספציפיים</strong> — הזן מזהים של מסמכים (מופרדים בפסיק) כדי להגביל את החיפוש רק אליהם.</li>
+      </ul>
+
+      <div class="actions">
+        <button class="close-btn" id="helpClose">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Elements
+    const sidebar = document.getElementById('sidebar');
+    const sidebarToggle = document.getElementById('sidebar-toggle');
+    const sidebarClose = document.getElementById('sidebar-close');
+    const topkSlider = document.getElementById('topk-slider');
+    const scoreSlider = document.getElementById('score-slider');
+    const topkValue = document.getElementById('topk-value');
+    const scoreValue = document.getElementById('score-value');
+    const resetBtn = document.getElementById('reset-controls');
+
+    const overlay = document.getElementById('overlay');
+    const introBackdrop = document.getElementById('introBackdrop');
+    const introOk = document.getElementById('introOk');
+    const helpBackdrop = document.getElementById('helpBackdrop');
+    const helpBtn = document.getElementById('helpBtn');
+    const helpClose = document.getElementById('helpClose');
+
+    const modeSelect = document.getElementById('modeSelect');
+    const docIds = document.getElementById('docIds');
+    const query = document.getElementById('query');
+    const sendBtn = document.getElementById('sendBtn');
+    const chat = document.getElementById('chat');
+    const serverUrl = document.getElementById('serverUrl');
+
+    // Responsive sidebar behavior
+    function isNarrow() { return window.innerWidth <= 920; }
+    function showSidebarForNarrow() {
+      sidebar.classList.add('visible');
+      document.body.classList.add('sidebar-open');
+      sidebar.classList.remove('collapsed');
+    }
+    function hideSidebarForNarrow() {
+      sidebar.classList.remove('visible');
+      document.body.classList.remove('sidebar-open');
+    }
+    sidebarToggle.addEventListener('click', () => {
+      if (isNarrow()) {
+        if (sidebar.classList.contains('visible')) hideSidebarForNarrow();
+        else showSidebarForNarrow();
+        return;
+      }
+      // Desktop: toggle collapsed state
+      sidebar.classList.toggle('collapsed');
+    });
+    sidebarClose.addEventListener('click', () => sidebar.classList.add('collapsed'));
+
+    // Sliders live display
+    topkValue.textContent = topkSlider.value;
+    scoreValue.textContent = parseFloat(scoreSlider.value).toFixed(2);
+    topkSlider.addEventListener('input', () => { topkValue.textContent = topkSlider.value; });
+    scoreSlider.addEventListener('input', () => { scoreValue.textContent = parseFloat(scoreSlider.value).toFixed(2); });
+
+    resetBtn.addEventListener('click', () => {
+      topkSlider.value = 5; scoreSlider.value = 0.5;
+      topkValue.textContent = 5; scoreValue.textContent = "0.50";
+    });
+
+    // Mode change shows docIds input for 'specific' mode
+    function updateDocInputVisibility() {
+      if (modeSelect.value === 'specific') {
+        docIds.style.display = 'inline-block';
+        docIds.animate([{ opacity:0, transform:'translateY(8px)' }, { opacity:1, transform:'translateY(0)' }], { duration: 220, easing: 'cubic-bezier(.2,.9,.2,1)' });
+        docIds.focus();
+      } else {
+        docIds.style.display = 'none';
+      }
+      // Focus animation on query to highlight mode change
+      query.focus();
+      query.animate([{ boxShadow: '0 0 0 rgba(0,0,0,0)' }, { boxShadow: '0 14px 40px rgba(255,255,255,0.02)' }], { duration: 350, easing: 'cubic-bezier(.2,.9,.2,1)' });
+    }
+    modeSelect.addEventListener('change', updateDocInputVisibility);
+
+    // Intro popup
+    introOk.addEventListener('click', () => introBackdrop.classList.remove('show'));
+
+    // Help popup
+    helpBtn.addEventListener('click', () => helpBackdrop.classList.add('show'));
+    helpClose.addEventListener('click', () => helpBackdrop.classList.remove('show'));
+    helpBackdrop.addEventListener('click', (e) => { if (e.target === helpBackdrop) helpBackdrop.classList.remove('show'); });
+    introBackdrop.addEventListener('click', (e) => { if (e.target === introBackdrop) { introBackdrop.classList.remove('show'); } });
+
+    // Loading overlay helpers
+    function showLoading() { overlay.classList.add('show'); overlay.setAttribute('aria-hidden','false'); }
+    function hideLoading() { overlay.classList.remove('show'); overlay.setAttribute('aria-hidden','true'); }
+
+    // Append message
+    function appendMessage(text, who='bot') {
+      const el = document.createElement('div');
+      el.className = 'bubble ' + (who === 'user' ? 'user' : 'bot');
+      el.textContent = text;
+      chat.appendChild(el);
+      chat.scrollTop = chat.scrollHeight;
+      return el;
+    }
+
+    // Send message logic
+    async function sendMessage() {
+      const q = query.value.trim();
+      if (!q) return;
+      const server = (serverUrl.value.trim() || 'http://localhost:8000').replace(/\/+$/, '');
+      const mode = modeSelect.value;
+      const topK = parseInt(topkSlider.value) || 5;
+      const score = parseFloat(scoreSlider.value) || 0.5;
+      const docList = docIds.value.trim() ? docIds.value.split(',').map(s => s.trim()).filter(Boolean) : [];
+
+      appendMessage(q, 'user');
+      query.value = '';
+      const placeholder = appendMessage('...', 'bot');
+
+      let endpoint = '/search';
+      let payload = {};
+      if (mode === 'search') {
+        endpoint = '/search';
+        payload = { query: q, top_k: topK, score_threshold: score };
+      } else if (mode === 'keyword') {
+        endpoint = '/search/keyword';
+        payload = { keyword: q, top_k: topK, case_sensitive: false };
+      } else { // specific
+        if (!docList.length) {
+          placeholder.remove();
+          appendMessage('Please provide document IDs (comma-separated).', 'bot');
+          return;
         }
+        endpoint = '/search/specific';
+        payload = { query: q, document_ids: docList, top_k: topK };
+      }
 
-        function updateCharCount() {
-            const input = document.getElementById('userInput');
-            const count = document.getElementById('charCount');
-            count.textContent = input.value.length;
-        }
-
-        function setSearchMode(mode) {
-            currentMode = mode;
-            
-            // Update button states
-            document.querySelectorAll('.mode-button').forEach(btn => {
-                btn.classList.remove('active');
-            });
-            document.querySelector(`[data-mode="${mode}"]`).classList.add('active');
-            
-            // Show/hide relevant settings
-            const topkSetting = document.getElementById('topkSetting');
-            const thresholdSetting = document.getElementById('thresholdSetting');
-            
-            if (mode === 'keyword') {
-                thresholdSetting.style.display = 'none';
-            } else {
-                thresholdSetting.style.display = 'block';
-            }
-            
-            // Clear context when switching modes
-            if (mode !== 'specific') {
-                contextDocumentIds = [];
-                updateContextIndicator();
-            }
-            
-            // Update placeholder
-            const input = document.getElementById('userInput');
-            const placeholders = {
-                'semantic': 'Ask a question about your documents...',
-                'keyword': 'Enter keywords to search for...',
-                'specific': 'Ask a question about selected documents...'
-            };
-            input.placeholder = placeholders[mode];
-        }
-
-        function setQuickQuery(query) {
-            document.getElementById('userInput').value = query;
-            document.getElementById('userInput').focus();
-        }
-
-        function handleKeyPress(event) {
-            if (event.key === 'Enter' && !event.shiftKey) {
-                event.preventDefault();
-                sendMessage();
-            }
-        }
-
-        async function sendMessage() {
-            const input = document.getElementById('userInput');
-            const query = input.value.trim();
-            
-            if (!query) return;
-            
-            // Clear welcome message
-            const welcome = document.querySelector('.welcome-message');
-            if (welcome) welcome.remove();
-            
-            // Disable input while processing
-            input.disabled = true;
-            document.getElementById('sendButton').disabled = true;
-            
-            // Add user message
-            addMessage('user', query);
-            input.value = '';
-            updateCharCount();
-            
-            // Show loading indicator
-            const loadingId = addLoadingMessage();
-            
-            try {
-                let response;
-                const topk = parseInt(document.getElementById('topk').value);
-                const threshold = parseFloat(document.getElementById('threshold').value);
-                
-                if (currentMode === 'semantic') {
-                    response = await fetch(`${API_BASE_URL}/search`, {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({
-                            query: query,
-                            top_k: topk,
-                            score_threshold: threshold
-                        })
-                    });
-                } else if (currentMode === 'keyword') {
-                    response = await fetch(`${API_BASE_URL}/search/keyword`, {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({
-                            keyword: query,
-                            top_k: topk,
-                            case_sensitive: false
-                        })
-                    });
-                } else if (currentMode === 'specific') {
-                    if (contextDocumentIds.length === 0) {
-                        removeLoadingMessage(loadingId);
-                        addMessage('assistant', 'Please select documents first using keyword search.', [], 'low');
-                        input.disabled = false;
-                        document.getElementById('sendButton').disabled = false;
-                        return;
-                    }
-                    response = await fetch(`${API_BASE_URL}/search/specific`, {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({
-                            query: query,
-                            document_ids: contextDocumentIds,
-                            top_k: topk
-                        })
-                    });
-                }
-                
-                const data = await response.json();
-                removeLoadingMessage(loadingId);
-                
-                if (currentMode === 'keyword') {
-                    // Handle keyword search results
-                    handleKeywordResults(data);
-                } else {
-                    // Handle semantic and specific search results
-                    addMessage('assistant', data.answer, data.sources, data.confidence);
-                    
-                    if (data.document_ids && data.document_ids.length > 0) {
-                        contextDocumentIds = data.document_ids;
-                        updateContextIndicator();
-                    }
-                }
-                
-                conversationHistory.push({
-                    query: query,
-                    mode: currentMode,
-                    response: data
-                });
-                
-            } catch (error) {
-                removeLoadingMessage(loadingId);
-                addMessage('assistant', `Error: ${error.message}`, [], 'error');
-            }
-            
-            // Re-enable input
-            input.disabled = false;
-            document.getElementById('sendButton').disabled = false;
-            input.focus();
-        }
-
-        function handleKeywordResults(data) {
-            if (data.files && data.files.length > 0) {
-                let resultHTML = `<div class="keyword-results-header">Found <strong>${data.total_files_found}</strong> files containing "${data.keyword}"</div>`;
-                resultHTML += '<div class="keyword-results">';
-                
-                data.files.forEach(file => {
-                    const docIds = file.pages.map(p => p.id);
-                    resultHTML += `
-                        <div class="file-result" onclick='selectFileForQuery(${JSON.stringify(docIds)}, "${file.source}")'>
-                            <div class="file-name">📄 ${file.source}</div>
-                            <div class="file-stats">
-                                ${file.total_occurrences} occurrences across ${file.page_count} pages
-                            </div>
-                        </div>
-                    `;
-                });
-                
-                resultHTML += '</div>';
-                
-                const messageDiv = document.createElement('div');
-                messageDiv.className = 'message assistant';
-                messageDiv.innerHTML = `
-                    <div class="message-header">
-                        <div class="message-avatar">🤖</div>
-                        <span>Assistant</span>
-                    </div>
-                    <div class="message-content">${resultHTML}</div>
-                `;
-                
-                document.getElementById('messages').appendChild(messageDiv);
-                scrollToBottom();
-            } else {
-                addMessage('assistant', `No files found containing "${data.keyword}"`, [], 'low');
-            }
-        }
-
-        function selectFileForQuery(docIds, fileName) {
-            contextDocumentIds = docIds;
-            updateContextIndicator(fileName);
-            setSearchMode('specific');
-            
-            // Show notification
-            const notification = document.createElement('div');
-            notification.style.cssText = 'position: fixed; top: 20px; right: 20px; background: var(--success); color: white; padding: 12px 20px; border-radius: 8px; z-index: 1000; animation: slideIn 0.3s;';
-            notification.textContent = `✓ Selected ${fileName} for querying`;
-            document.body.appendChild(notification);
-            setTimeout(() => notification.remove(), 3000);
-        }
-
-        function updateContextIndicator(fileName = null) {
-            const indicator = document.getElementById('contextIndicator');
-            
-            if (contextDocumentIds.length > 0) {
-                const displayText = fileName ? `Context: ${fileName}` : `Context: ${contextDocumentIds.length} documents selected`;
-                indicator.innerHTML = `
-                    <span>📎 ${displayText}</span>
-                    <button class="context-clear" onclick="clearContext()">Clear Context</button>
-                `;
-                indicator.style.display = 'flex';
-            } else {
-                indicator.style.display = 'none';
-            }
-        }
-
-        function clearContext() {
-            contextDocumentIds = [];
-            updateContextIndicator();
-        }
-
-        function addMessage(role, content, sources = [], confidence = '') {
-            const messagesDiv = document.getElementById('messages');
-            const messageDiv = document.createElement('div');
-            messageDiv.className = `message ${role}`;
-            
-            let html = `
-                <div class="message-header">
-                    <div class="message-avatar">${role === 'user' ? '👤' : '🤖'}</div>
-                    <span>${role === 'user' ? 'You' : 'Assistant'}</span>
-                </div>
-                <div class="message-content">${content}</div>
-            `;
-            
-            if (role === 'assistant' && (sources && sources.length > 0 || confidence)) {
-                html += '<div class="message-footer">';
-                
-                if (confidence && confidence !== 'error') {
-                    const confidenceEmoji = {
-                        'high': '✓',
-                        'medium': '○',
-                        'low': '△'
-                    };
-                    html += `
-                        <span class="confidence-badge confidence-${confidence}">
-                            <span>${confidenceEmoji[confidence] || ''}</span>
-                            <span>${confidence.toUpperCase()}</span>
-                        </span>
-                    `;
-                }
-                
-                if (sources && sources.length > 0) {
-                    html += '<div class="sources"><div class="sources-title">📚 Sources:</div>';
-                    sources.forEach(source => {
-                        html += `<div class="source-item">${source}</div>`;
-                    });
-                    html += '</div>';
-                }
-                
-                html += '</div>';
-            }
-            
-            messageDiv.innerHTML = html;
-            messagesDiv.appendChild(messageDiv);
-            scrollToBottom();
-        }
-
-        function addLoadingMessage() {
-            const messagesDiv = document.getElementById('messages');
-            const loadingDiv = document.createElement('div');
-            const loadingId = `loading_${Date.now()}`;
-            loadingDiv.id = loadingId;
-            loadingDiv.className = 'message assistant';
-            loadingDiv.innerHTML = `
-                <div class="message-header">
-                    <div class="message-avatar">🤖</div>
-                    <span>Assistant</span>
-                </div>
-                <div class="message-content">
-                    <div class="loading">
-                        <div class="loading-dot"></div>
-                        <div class="loading-dot"></div>
-                        <div class="loading-dot"></div>
-                    </div>
-                </div>
-            `;
-            messagesDiv.appendChild(loadingDiv);
-            scrollToBottom();
-            return loadingId;
-        }
-
-        function removeLoadingMessage(loadingId) {
-            const loadingDiv = document.getElementById(loadingId);
-            if (loadingDiv) loadingDiv.remove();
-        }
-
-        function scrollToBottom() {
-            const messages = document.getElementById('messages');
-            messages.scrollTop = messages.scrollHeight;
-        }
-
-        function clearChat() {
-            if (confirm('Clear all messages and context?')) {
-                conversationHistory = [];
-                contextDocumentIds = [];
-                document.getElementById('messages').innerHTML = `
-                    <div class="welcome-message">
-                        <h2>👋 Welcome to RAG Search</h2>
-                        <p>Ask questions about your documents, search by keywords, or query specific files.</p>
-                        <div class="quick-actions">
-                            <div class="quick-action" onclick="setQuickQuery('What is in the documents?')">
-                                💡 Summary
-                            </div>
-                            <div class="quick-action" onclick="setQuickQuery('What are the main topics?')">
-                                📊 Topics
-                            </div>
-                            <div class="quick-action" onclick="setQuickQuery('Find important information')">
-                                ⭐ Key Info
-                            </div>
-                        </div>
-                    </div>
-                `;
-                updateContextIndicator();
-            }
-        }
-
-        // Auto-resize textarea
-        const textarea = document.getElementById('userInput');
-        textarea.addEventListener('input', function() {
-            this.style.height = 'auto';
-            this.style.height = Math.min(this.scrollHeight, 120) + 'px';
+      try {
+        showLoading();
+        const resp = await fetch(server + endpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
         });
-    </script>
+        hideLoading();
+        if (!resp.ok) throw new Error('Server error ' + resp.status);
+        const data = await resp.json();
+        placeholder.remove();
+        const answer = data.answer || JSON.stringify(data, null, 2);
+        appendMessage(answer, 'bot');
+      } catch (err) {
+        hideLoading();
+        placeholder.remove();
+        appendMessage('Error: ' + err.message, 'bot');
+      }
+    }
+
+    // Bind actions
+    sendBtn.addEventListener('click', sendMessage);
+    query.addEventListener('keydown', (e) => { if (e.key === 'Enter') sendMessage(); });
+
+    // Initialize small-screen sidebar state
+    function handleResize() {
+      if (isNarrow()) {
+        // hide sidebar by default on narrow screens
+        sidebar.classList.add('collapsed');
+        sidebar.classList.remove('visible');
+      } else {
+        sidebar.classList.remove('collapsed');
+        sidebar.classList.remove('visible');
+      }
+    }
+    window.addEventListener('resize', handleResize);
+    handleResize();
+
+    // Small enhancement: press "c" to toggle controls (desktop)
+    window.addEventListener('keydown', (e) => {
+      if (e.key.toLowerCase() === 'c' && !isNarrow()) {
+        sidebar.classList.toggle('collapsed');
+      }
+    });
+  </script>
 </body>
 </html>
